@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Topic 3 - Randomizing JSON Data for Quizzes</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 650px; margin: 30px auto; padding: 0 15px; }
+  .opt { display: block; margin: 6px 0; padding: 8px; border: 1px solid #bbb; border-radius: 6px; cursor: pointer; }
+  .opt:hover { background: #eef5ff; }
+  button { padding: 8px 14px; margin-top: 10px; }
+</style>
+</head>
+<body>
+
+<h1>Randomizing JSON Data for Quizzes</h1>
+
+<!--
+EXPLANATION
+-----------
+Two kinds of randomness are useful in a quiz:
+  1. Shuffle the ORDER of the questions.
+  2. Shuffle the ORDER of the answer options (so "A" is not always correct).
+
+Math.random() returns a number from 0 (inclusive) to 1 (exclusive).
+The correct way to shuffle an array is the FISHER-YATES algorithm:
+walk from the last item to the first, and swap each item with a random
+item at or before it. Every ordering is equally likely.
+
+  Common mistake: arr.sort(() => Math.random() - 0.5)
+  -> looks random but is biased and unreliable. Avoid it.
+
+IMPORTANT: when shuffling options, the correct answer must be TRACKED,
+because its position changes. We store the correct answer TEXT, then look
+for it again after shuffling.
+-->
+
+<div id="quiz"></div>
+<button id="nextBtn" style="display:none">Next</button>
+
+<script>
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+// JSON data: question, options, and the correct answer as text
+const questionBank = [
+  { question: "Which tag makes the largest heading?", options: ["<h6>", "<h1>", "<head>", "<heading>"], answer: "<h1>" },
+  { question: "What does DOM stand for?", options: ["Document Object Model", "Data Object Map", "Digital Output Method", "Desktop Oriented Module"], answer: "Document Object Model" },
+  { question: "Which keyword declares a constant?", options: ["var", "let", "const", "static"], answer: "const" },
+  { question: "What does JSON stand for?", options: ["JavaScript Object Notation", "Java Source Output Node", "Joined Script Object Name", "JavaScript Online Network"], answer: "JavaScript Object Notation" },
+  { question: "Which method adds an item to the end of an array?", options: ["push()", "pop()", "shift()", "slice()"], answer: "push()" }
+];
+
+// Fisher-Yates shuffle: returns a NEW shuffled copy (does not change the original)
+function shuffle(array) {
+  const copy = [...array];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));   // random index 0..i
+    [copy[i], copy[j]] = [copy[j], copy[i]];         // swap
+  }
+  return copy;
+}
+
+// Build a quiz: shuffle questions, take the first N, shuffle each set of options
+function buildQuiz(bank, count) {
+  return shuffle(bank).slice(0, count).map(q => ({
+    question: q.question,
+    options: shuffle(q.options),   // random option order
+    answer: q.answer               // stored as TEXT, so it still matches after shuffling
+  }));
+}
+
+const quiz = buildQuiz(questionBank, 3);   // 3 random questions
+let current = 0;
+const quizDiv = document.getElementById("quiz");
+const nextBtn = document.getElementById("nextBtn");
+
+function showQuestion() {
+  const q = quiz[current];
+  quizDiv.innerHTML = `<h3>Q${current + 1}: ${esc(q.question)}</h3>`;
+  q.options.forEach(opt => {
+    const label = document.createElement("label");
+    label.className = "opt";
+    label.innerHTML = `<input type="radio" name="opt" value="${esc(opt)}"> ${esc(opt)}`;
+    quizDiv.appendChild(label);
+  });
+  nextBtn.style.display = "inline-block";
+  nextBtn.textContent = current === quiz.length - 1 ? "Finish" : "Next";
+}
+
+nextBtn.addEventListener("click", () => {
+  const selected = document.querySelector("input[name=opt]:checked");
+  if (!selected) { alert("Choose an answer first!"); return; }
+  if (selected.value === quiz[current].answer) console.log("correct");
+  current++;
+  if (current < quiz.length) showQuestion();
+  else { quizDiv.innerHTML = "<h2>Quiz finished!</h2>"; nextBtn.style.display = "none"; }
+});
+
+showQuestion();
+</script>
+</body>
+</html>

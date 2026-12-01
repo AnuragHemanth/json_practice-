@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Topic 5 - Fetching JSON from Google Sheets</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 700px; margin: 30px auto; padding: 0 15px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #ccc; padding: 6px; text-align: left; }
+  th { background: #f0f0f0; }
+  .error { color: #c0392b; }
+</style>
+</head>
+<body>
+
+<h1>Fetching JSON from Google Sheets</h1>
+
+
+<p>Sheet ID: <input id="sheetId" size="50" placeholder="paste your Google Sheet ID"> <button id="loadBtn">Load</button></p>
+<div id="status"></div>
+<div id="output"></div>
+
+<script>
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+// Fetch a Google Sheet and return an array of objects (one per row)
+async function fetchSheet(sheetId, sheetName = "Sheet1") {
+  const url = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName)}`;
+
+  const response = await fetch(url);                 // wait for the network request
+  if (!response.ok) throw new Error(`HTTP error ${response.status}`);
+
+  const text = await response.text();                // raw text, not JSON yet
+  // Strip the "google.visualization.Query.setResponse(" wrapper
+  const jsonText = text.substring(text.indexOf("{"), text.lastIndexOf("}") + 1);
+  const data = JSON.parse(jsonText);
+
+  const headers = data.table.cols.map(col => col.label.trim());
+
+  // Convert each row (array of cells) to an object using the headers as keys
+  return data.table.rows.map(row => {
+    const obj = {};
+    row.c.forEach((cell, i) => {
+      obj[headers[i]] = cell ? cell.v : "";          // empty cells come as null
+    });
+    return obj;
+  });
+}
+
+function renderTable(rows) {
+  if (rows.length === 0) return "<p>No rows found.</p>";
+  const headers = Object.keys(rows[0]);
+  const head = headers.map(h => `<th>${esc(h)}</th>`).join("");
+  const body = rows.map(r => `<tr>${headers.map(h => `<td>${esc(r[h])}</td>`).join("")}</tr>`).join("");
+  return `<table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
+}
+
+document.getElementById("loadBtn").addEventListener("click", async () => {
+  const id = document.getElementById("sheetId").value.trim();
+  const status = document.getElementById("status");
+  const output = document.getElementById("output");
+  if (!id) { status.innerHTML = "<span class='error'>Enter a sheet ID.</span>"; return; }
+
+  status.textContent = "Loading...";
+  try {
+    const rows = await fetchSheet(id);               // try/catch catches network & parse errors
+    console.log("Rows loaded:", rows);
+    status.textContent = `Loaded ${rows.length} rows.`;
+    output.innerHTML = renderTable(rows);
+  } catch (err) {
+    console.error(err);
+    status.innerHTML = `<span class='error'>Failed: ${err.message}. Is the sheet shared as "Anyone with the link"?</span>`;
+  }
+});
+</script>
+</body>
+</html>

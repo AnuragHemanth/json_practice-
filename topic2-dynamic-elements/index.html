@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Topic 2 - Adding Page Elements Dynamically</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 650px; margin: 30px auto; padding: 0 15px; }
+  #list li { margin: 6px 0; }
+  button.remove { margin-left: 8px; color: white; background: #c0392b; border: none; border-radius: 4px; cursor: pointer; }
+  .good { color: green; }
+</style>
+</head>
+<body>
+
+<h1>Adding Page Elements Dynamically</h1>
+
+<!--
+EXPLANATION
+-----------
+Instead of writing every element in HTML, JavaScript can CREATE elements,
+set their content, and INSERT them into the page. Four main tools:
+
+  document.createElement("li")   -> make a new element (not on page yet)
+  element.textContent = "..."     -> set plain text (safe from HTML injection)
+  element.className / .style      -> set styling
+  parent.appendChild(child)       -> put it on the page (at the end)
+  parent.prepend / remove()       -> insert at start / delete an element
+
+Rule of thumb: create it -> fill it -> attach it.
+-->
+
+<input id="itemInput" placeholder="Type a skill...">
+<button id="addBtn">Add</button>
+<p id="message"></p>
+<ul id="list"></ul>
+
+<script>
+const input = document.getElementById("itemInput");
+const addBtn = document.getElementById("addBtn");
+const list = document.getElementById("list");
+const message = document.getElementById("message");
+
+// Create one <li> element with text and a remove button
+function createListItem(text) {
+  const li = document.createElement("li");   // 1. create
+
+  const span = document.createElement("span");
+  span.textContent = text;                    // 2. fill (textContent is safe)
+
+  const removeBtn = document.createElement("button");
+  removeBtn.textContent = "Remove";
+  removeBtn.className = "remove";
+  removeBtn.addEventListener("click", () => li.remove());
+
+  li.appendChild(span);                       // 3. attach children
+  li.appendChild(removeBtn);
+  return li;
+}
+
+addBtn.addEventListener("click", () => {
+  const value = input.value.trim();
+  if (value === "") {
+    message.textContent = "Please type something first.";
+    message.className = "";
+    return;
+  }
+  list.appendChild(createListItem(value));    // attach to page
+  message.textContent = `"${value}" added.`;
+  message.className = "good";
+  input.value = "";
+  input.focus();
+});
+
+// Bonus: pressing Enter also adds
+input.addEventListener("keydown", e => { if (e.key === "Enter") addBtn.click(); });
+
+// Pre-fill using a loop over an array (dynamic creation from data)
+["HTML", "CSS", "JavaScript"].forEach(skill => list.appendChild(createListItem(skill)));
+</script>
+</body>
+</html>

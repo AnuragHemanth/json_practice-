@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Topic 4 - Implementing Scoring and Debugging</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 650px; margin: 30px auto; padding: 0 15px; }
+  .opt { display: block; margin: 6px 0; padding: 8px; border: 1px solid #bbb; border-radius: 6px; }
+  #score { font-size: 20px; font-weight: bold; }
+  .right { color: green; } .wrong { color: #c0392b; }
+</style>
+</head>
+<body>
+
+<h1>Implementing Scoring and Debugging</h1>
+
+<!--
+EXPLANATION
+-----------
+SCORING
+  - Keep a variable (score) that starts at 0.
+  - Increase it when the answer is correct.
+  - Compute the percentage at the end: Math.round(score / total * 100).
+  - Store the best score with localStorage so it survives a page refresh.
+
+DEBUGGING (finding and fixing bugs)
+  - console.log(value)    : print a value to check it.
+  - console.table(array)  : show an array of objects as a neat table.
+  - console.error(...)    : log errors in red.
+  - debugger;             : pauses the code in browser DevTools (F12).
+  - try { } catch (e) { } : handles errors so the page does not crash.
+  - Check types: typeof x, and === (strict equal) vs == (loose equal).
+  - Typical bugs:
+      * "3" === 3 is false          -> values from inputs are strings!
+      * Off-by-one loops            -> arr[arr.length] is undefined
+      * Forgetting to update a state variable
+  Open F12 -> Console to see the logs below.
+-->
+
+<div id="quiz"></div>
+<p id="score"></p>
+<button id="nextBtn">Next</button>
+
+<script>
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const questions = [
+  { question: "What is 5 + 7?", options: ["10", "12", "14"], answer: "12" },
+  { question: "Which is a JavaScript loop?", options: ["for", "loop", "repeat"], answer: "for" },
+  { question: "What is typeof []?", options: ["array", "object", "list"], answer: "object" }
+];
+
+let current = 0;
+let score = 0;
+const TOTAL = questions.length;
+
+// Read the saved high score (or 0 if none). Wrapped in try/catch in case storage is blocked.
+function getHighScore() {
+  try {
+    return Number(localStorage.getItem("highScore")) || 0;
+  } catch (err) {
+    console.error("localStorage not available:", err);
+    return 0;
+  }
+}
+
+// Scoring logic in its own function - easier to test and debug
+function calculatePercent(points, total) {
+  if (total === 0) return 0;                 // guard against dividing by zero
+  return Math.round((points / total) * 100);
+}
+
+function grade(percent) {
+  if (percent >= 90) return "Excellent!";
+  if (percent >= 60) return "Good job";
+  return "Keep practising";
+}
+
+function showQuestion() {
+  const q = questions[current];
+  console.log(`Showing question ${current + 1}:`, q.question);   // debug log
+  document.getElementById("quiz").innerHTML =
+    `<h3>${esc(q.question)}</h3>` +
+    q.options.map(o => `<label class="opt"><input type="radio" name="o" value="${esc(o)}"> ${esc(o)}</label>`).join("");
+  document.getElementById("score").textContent = `Score: ${score}`;
+}
+
+document.getElementById("nextBtn").addEventListener("click", () => {
+  const chosen = document.querySelector("input[name=o]:checked");
+  if (!chosen) return alert("Pick an option");
+
+  // Compare as strings, which is what the radio value is
+  const correct = chosen.value === questions[current].answer;
+  console.log({ question: current + 1, chosen: chosen.value, correct }); // debug object
+
+  if (correct) score++;
+  current++;
+
+  if (current < TOTAL) {
+    showQuestion();
+  } else {
+    const percent = calculatePercent(score, TOTAL);
+    const best = getHighScore();
+    if (percent > best) {
+      try { localStorage.setItem("highScore", percent); } catch (e) { console.error(e); }
+    }
+    console.table([{ score, total: TOTAL, percent, best: Math.max(best, percent) }]);
+    document.getElementById("quiz").innerHTML =
+      `<h2>Final: ${score}/${TOTAL} (${percent}%)</h2><p>${grade(percent)}</p>`;
+    document.getElementById("score").textContent = `High score: ${Math.max(best, percent)}%`;
+    document.getElementById("nextBtn").style.display = "none";
+  }
+});
+
+showQuestion();
+</script>
+</body>
+</html>

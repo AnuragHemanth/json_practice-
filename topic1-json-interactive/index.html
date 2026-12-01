@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Topic 1 - Using JSON to Build Interactive Content</title>
+<style>
+  body { font-family: Arial, sans-serif; max-width: 700px; margin: 30px auto; padding: 0 15px; }
+  .card { border: 1px solid #ccc; border-radius: 8px; padding: 12px; margin: 10px 0; cursor: pointer; }
+  .card:hover { background: #f3f8ff; }
+  .card h3 { margin: 0 0 6px; }
+  .details { display: none; margin-top: 8px; color: #333; }
+  .card.open .details { display: block; }
+  .tag { background: #e7f0ff; padding: 2px 8px; border-radius: 10px; font-size: 12px; margin-right: 4px; }
+</style>
+</head>
+<body>
+
+<h1>Using JSON to Build Interactive Content</h1>
+
+
+<div id="container"></div>
+
+<script>
+// Step 1: the data. In a real project this could be in a .json file
+// (loaded with fetch) - here it is embedded so the file opens by double-click.
+const courses = [
+  { id: 1, title: "HTML Basics",   level: "Beginner",     tags: ["web", "frontend"], description: "Structure of web pages: tags, headings, links and images." },
+  { id: 2, title: "JavaScript",    level: "Intermediate", tags: ["web", "logic"],    description: "Variables, functions, arrays, objects and the DOM." },
+  { id: 3, title: "Flask APIs",    level: "Advanced",     tags: ["backend", "python"], description: "Serve JSON from a Python server and call it from the browser." }
+];
+
+// Step 2 & 3: loop over the data and build cards
+const container = document.getElementById("container");
+
+courses.forEach(course => {
+  const card = document.createElement("div");
+  card.className = "card";
+
+  // Tags are an array, so we loop again for them
+  const tagHTML = course.tags.map(t => `<span class="tag">${t}</span>`).join("");
+
+  card.innerHTML = `
+    <h3>${course.title}</h3>
+    <div>${tagHTML} <small>Level: ${course.level}</small></div>
+    <div class="details">${course.description}</div>
+  `;
+
+  // Step 4: interactivity - toggle the details on click
+  card.addEventListener("click", () => card.classList.toggle("open"));
+
+  container.appendChild(card);
+});
+</script>
+</body>
+</html>
